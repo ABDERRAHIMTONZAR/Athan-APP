@@ -1,16 +1,65 @@
-# athan_app
+🕌 Athan & Qibla App (Flutter)
 
-A new Flutter project.
+Application mobile Flutter permettant de :
 
-## Getting Started
+📍 détecter la localisation de l’utilisateur
 
-This project is a starting point for a Flutter application.
+🧭 afficher la direction exacte de la Qibla
 
-A few resources to get you started if this is your first Flutter project:
+🕋 afficher la distance jusqu’à la Kaaba
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+🕰️ afficher les horaires de prière (Athan)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+✅ indiquer quand la Qibla est correctement alignée
+
+✨ Fonctionnalités
+🧭 Qibla
+
+Boussole en temps réel
+
+Calcul précis de la Qibla basé sur la localisation
+
+Indicateur “Qibla alignée avec succès” quand l’angle est correct
+
+Détection via capteurs (accéléromètre + magnétomètre)
+
+Interface fluide et moderne
+
+📍 Localisation
+
+Détection GPS automatique
+
+Affichage de la ville et du pays
+
+Coordonnées latitude / longitude
+
+Distance jusqu’à la Kaaba (en km)
+
+🕰️ Athan (Horaires de prière)
+
+Récupération des horaires via API
+
+Calcul selon la position de l’utilisateur
+
+Affichage clair et lisible
+
+🛠️ Technologies utilisées
+
+Flutter (Dart)
+
+Geolocator – localisation GPS
+
+Geocoding – nom de la ville
+
+Sensors Plus – capteurs du téléphone
+
+HTTP – appels API
+
+Intl – gestion des dates
+
+CustomScrollView / Slivers – UI fluide
+
+📱 Compatibilité
+
+✅ Android 
+✅ iOS Simulator
