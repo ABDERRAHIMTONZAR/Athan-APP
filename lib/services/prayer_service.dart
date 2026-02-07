@@ -19,23 +19,34 @@ class PrayerService {
     double lng,
   ) async {
     final url = Uri.parse(
-      "https://api.aladhan.com/v1/timings?latitude=$lat&longitude=$lng&method=2",
+      "https://api.aladhan.com/v1/timings"
+      "?latitude=$lat&longitude=$lng&method=2",
     );
 
     final response = await http.get(url);
+
+    if (response.statusCode != 200) {
+      throw Exception("Erreur API Athan");
+    }
+
     final data = jsonDecode(response.body);
 
     final timings =
-        Map<String, String>.from(data['data']['timings']);
+        Map<String, String>.from(
+            data['data']['timings']);
 
     final hijri = data['data']['date']['hijri'];
 
     return PrayerResponse(
       timings: timings,
       hijriEn:
-          "${hijri['day']} ${hijri['month']['en']} ${hijri['year']}",
+          "${hijri['day']} "
+          "${hijri['month']['en']} "
+          "${hijri['year']}",
       hijriAr:
-          "${hijri['day']} ${hijri['month']['ar']} ${hijri['year']}",
+          "${hijri['day']} "
+          "${hijri['month']['ar']} "
+          "${hijri['year']}",
     );
   }
 

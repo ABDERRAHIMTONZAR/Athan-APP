@@ -1,22 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // 👈 IMPORTANT
-import 'package:intl/date_symbol_data_local.dart';
-import './screens/acceuil.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/date_symbol_data_local.dart'; // 👈 IMPORTANT
+
+import 'theme/theme_controller.dart';
+import 'screens/acceuil.dart';
+import 'services/adhan_notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 🔒 FORCER LE MODE PORTRAIT (QIBLA FIX)
+  // 🌍 INITIALISER LES LOCALES (OBLIGATOIRE)
+  await initializeDateFormatting('fr');
+  await initializeDateFormatting('en');
+  await initializeDateFormatting('ar');
+  // ou simplement : await initializeDateFormatting();
+
+  // 🔒 ORIENTATION
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
-
-  // 🔥 LOCALES
-  await initializeDateFormatting('en');
-  await initializeDateFormatting('fr');
-  await initializeDateFormatting('ar');
-
-  runApp(const MyApp());
+     
+     await AdhanNotificationService.init();
+  runApp(
+  
+    ChangeNotifierProvider(
+      create: (_) => ThemeController(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -24,9 +36,26 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    final theme = context.watch<ThemeController>();
+
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: SplashScreen(),
+      themeMode: theme.themeMode,
+
+     theme: ThemeData(
+  brightness: Brightness.light,
+  primarySwatch: Colors.teal,
+  scaffoldBackgroundColor: Colors.grey[100],
+  cardColor: Colors.white,
+),
+
+darkTheme: ThemeData(
+  brightness: Brightness.dark,
+  primarySwatch: Colors.teal,
+  scaffoldBackgroundColor: const Color(0xFF121212),
+  cardColor: const Color(0xFF1E1E1E),
+),
+      home: const SplashScreen(),
     );
   }
 }

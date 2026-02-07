@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_compass/flutter_compass.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:adhan_dart/adhan_dart.dart';
 
-import '../services/qibla_service.dart';
-import '../services/device_orientation_service.dart';
-import '../services/location_service.dart';
 import '../widgets/app_header.dart';
 import '../widgets/location_card.dart';
 import '../services/geocoding_service.dart';
@@ -16,10 +17,10 @@ class QiblaScreen extends StatefulWidget {
 }
 
 class _QiblaScreenState extends State<QiblaScreen> {
-  final deviceOrientation = DeviceOrientationService();
-
   double? heading;
   double? qibla;
+
+  StreamSubscription<CompassEvent>? _compassSub;
 
   // 📍 Localisation
   String city = "Votre position";
@@ -32,30 +33,52 @@ class _QiblaScreenState extends State<QiblaScreen> {
     super.initState();
     _initQibla();
   }
-double _angleDifference(double a, double b) {
-  final diff = (a - b).abs();
-  return diff > 180 ? 360 - diff : diff;
-}
 
+  @override
+  void dispose() {
+    _compassSub?.cancel();
+    super.dispose();
+  }
+
+  // 📐 Différence minimale entre deux angles
+  double _angleDifference(double a, double b) {
+    final diff = (a - b).abs();
+    return diff > 180 ? 360 - diff : diff;
+  }
+
+  // 🔁 Initialisation GPS + Qibla + Boussole
   Future<void> _initQibla() async {
-    final pos = await LocationService.getCurrentLocation();
+    LocationPermission permission = await Geolocator.requestPermission();
+
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      return;
+    }
+
+    final Position pos = await Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+    );
 
     lat = pos.latitude;
     lng = pos.longitude;
 
-qibla = QiblaService.calculateQiblaBearing(lat!, lng!);
-distanceKm = QiblaService.calculateDistanceKm(lat!, lng!);
+    // 🕋 Qibla (adhan_dart)
+    final coordinates = Coordinates(lat!, lng!);
+    qibla = Qibla.qibla(coordinates);
 
-// 📍 RÉCUPÉRER LA VILLE
-city = await GeocodingService.getCityFromCoordinates(
-  lat!,
-  lng!,
-);
-    deviceOrientation.start((value) {
-      if (!mounted) return;
-      setState(() => heading = value);
+    // 📍 Ville
+    city = await GeocodingService.getCityFromCoordinates(lat!, lng!);
+
+    // 📏 Distance Kaaba
+    distanceKm =
+        Geolocator.distanceBetween(lat!, lng!, 21.4225, 39.8262) / 1000;
+
+    // 🧭 Boussole réelle
+    _compassSub = FlutterCompass.events?.listen((event) {
+      if (!mounted || event.heading == null) return;
+      setState(() => heading = event.heading!);
     });
-
+      if (!mounted) return;
     setState(() {});
   }
 
@@ -67,23 +90,19 @@ city = await GeocodingService.getCityFromCoordinates(
         lng == null ||
         distanceKm == null) {
       return const Scaffold(
-        body: Center(
-          child: Text("Initialisation boussole..."),
-        ),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 
-  final double angle =
-    (qibla! - heading!) * pi / 180;
+    // 🔑 Rotation correcte (le monde tourne)
+    final double angle = -((qibla! - heading!) * pi / 180);
 
+    final double diff = _angleDifference(qibla!, heading!);
 
-final double diff =
-    _angleDifference(qibla!, heading!);
+    final bool isAligned = diff <= 3;
 
-// seuil de tolérance (en degrés)
-final bool isAligned = diff <= 3;
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -97,9 +116,7 @@ final bool isAligned = diff <= 3;
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 16),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
           // 📍 LOCATION CARD
           SliverToBoxAdapter(
@@ -108,38 +125,41 @@ final bool isAligned = diff <= 3;
               lat: lat!,
               lng: lng!,
               distanceKm: distanceKm!,
+              context: context,
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 24),
-          ),
-        if (isAligned)
-  SliverToBoxAdapter(
-    child: Container(
-      margin: const EdgeInsets.symmetric(horizontal: 40),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.green.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.check_circle, color: Colors.green),
-          SizedBox(width: 8),
-          Text(
-            "Qibla alignée avec succès",
-            style: TextStyle(
-              color: Colors.green,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+          // ✅ MESSAGE ALIGNÉ
+          if (isAligned)
+            SliverToBoxAdapter(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 40),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.green.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.green),
+                    SizedBox(width: 8),
+                    Text(
+                      "Qibla alignée avec succès",
+                      style: TextStyle(
+                        color: Colors.green,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
-      ),
-    ),
-  ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
           // 🧭 BOUSSOLE
           SliverToBoxAdapter(
@@ -148,7 +168,7 @@ final bool isAligned = diff <= 3;
                 width: 260,
                 height: 260,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).cardColor,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -160,10 +180,14 @@ final bool isAligned = diff <= 3;
                 child: Center(
                   child: Transform.rotate(
                     angle: angle,
-                    child: const Icon(
-                      Icons.navigation,
-                      size: 120,
-                      color: Colors.orange,
+                    child: AnimatedRotation(
+                      turns: angle / (2 * pi),
+                      duration: const Duration(milliseconds: 200),
+                      child: const Icon(
+                        Icons.navigation,
+                        size: 120,
+                        color: Colors.orange,
+                      ),
                     ),
                   ),
                 ),
@@ -171,9 +195,7 @@ final bool isAligned = diff <= 3;
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 24),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
           // 📐 INFO DIRECTION
           SliverToBoxAdapter(
@@ -181,7 +203,7 @@ final bool isAligned = diff <= 3;
               margin: const EdgeInsets.symmetric(horizontal: 20),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF6E5),
+                color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
@@ -193,10 +215,7 @@ final bool isAligned = diff <= 3;
                       color: Colors.orange,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.navigation,
-                      color: Colors.white,
-                    ),
+                    child: const Icon(Icons.navigation, color: Colors.white),
                   ),
                   const SizedBox(width: 16),
                   Column(
@@ -221,9 +240,7 @@ final bool isAligned = diff <= 3;
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 20),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
           // 💡 ASTUCE
           SliverToBoxAdapter(
@@ -243,9 +260,7 @@ final bool isAligned = diff <= 3;
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 40),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
       ),
     );

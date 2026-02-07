@@ -24,7 +24,7 @@ class PrayerCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -53,7 +53,7 @@ class PrayerCard extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 18, fontWeight: FontWeight.bold)),
                   Text(nameAr,
-                      style: const TextStyle(color: Colors.grey)),
+                      style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
               const Spacer(),
@@ -72,6 +72,7 @@ class PrayerCard extends StatelessWidget {
       ),
     );
   }
+
 
   Widget _timeBox(String label, String time, Color bgColor) {
     return Expanded(

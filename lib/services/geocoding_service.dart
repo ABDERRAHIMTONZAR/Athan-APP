@@ -6,7 +6,9 @@ class GeocodingService {
     final placemarks =
         await placemarkFromCoordinates(lat, lng);
 
-    if (placemarks.isEmpty) return "Ville inconnue";
+    if (placemarks.isEmpty) {
+      return "Ville inconnue";
+    }
 
     final place = placemarks.first;
     return "${place.locality}, ${place.country}";

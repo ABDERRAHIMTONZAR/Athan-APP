@@ -5,12 +5,13 @@ Widget locationCard({
   required double lat,
   required double lng,
   required double distanceKm,
+  required BuildContext context,
 }) {
   return Container(
     margin: const EdgeInsets.symmetric(horizontal: 20),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).cardColor ,
       borderRadius: BorderRadius.circular(16),
       boxShadow: [
         BoxShadow(

@@ -9,12 +9,17 @@ bool isValidTime(String time) {
 /// 🧭 Détermine le statut de la prière
 String getPrayerStatus(
   Prayer prayer,
-  Prayer nextPrayer,
+  Prayer? nextPrayer,
   DateTime now,
 ) {
   // ⛔ heure pas encore chargée
   if (!isValidTime(prayer.time)) {
     return "upcoming";
+  }
+
+  // 🔒 sécurité null
+  if (nextPrayer != null && prayer.name == nextPrayer.name) {
+    return "next";
   }
 
   final parts = prayer.time.split(":");
@@ -26,7 +31,6 @@ String getPrayerStatus(
     int.parse(parts[1]),
   );
 
-  if (prayer.name == nextPrayer.name) return "next";
   if (prayerTime.isBefore(now)) return "completed";
   return "upcoming";
 }
@@ -112,12 +116,14 @@ Widget prayerIcon(String name) {
 /// 📋 Liste des prières
 class PrayerList extends StatelessWidget {
   final List<Prayer> prayers;
-  final Prayer nextPrayer;
+  final Prayer? nextPrayer; // ✅ nullable
+  final DateTime now;       // ✅ temps injecté
   final bool isScrollable;
 
   const PrayerList({
     super.key,
     required this.prayers,
+    required this.now,
     required this.nextPrayer,
     this.isScrollable = false,
   });
@@ -133,13 +139,14 @@ class PrayerList extends StatelessWidget {
       itemBuilder: (context, index) {
         final prayer = prayers[index];
         final status =
-            getPrayerStatus(prayer, nextPrayer, DateTime.now());
+            getPrayerStatus(prayer, nextPrayer, now);
         final isNext = status == "next";
 
         return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          margin: const EdgeInsets.symmetric(
+              horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(16),
             border: isNext
                 ? Border.all(color: Colors.teal, width: 2)
@@ -170,7 +177,9 @@ class PrayerList extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
-                color: isNext ? Colors.teal : Colors.black87,
+                color: isNext
+                    ? Colors.teal
+                    : Colors.grey[700],
               ),
             ),
           ),
