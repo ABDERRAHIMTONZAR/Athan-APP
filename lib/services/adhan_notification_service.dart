@@ -13,10 +13,9 @@ class AdhanNotificationService {
       '@mipmap/ic_launcher',
     );
 
-    const settings =
-        InitializationSettings(android: android);
-
-    await _notifications.initialize(settings);
+    await _notifications.initialize(
+      const InitializationSettings(android: android),
+    );
   }
 
   static Future<void> scheduleAdhan({
@@ -41,8 +40,7 @@ class AdhanNotificationService {
         ),
       ),
       uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation
-              .absoluteTime,
+          UILocalNotificationDateInterpretation.absoluteTime,
       androidScheduleMode:
           AndroidScheduleMode.exactAllowWhileIdle,
     );

@@ -7,6 +7,7 @@ import '../widgets/settings_card.dart';
 import '../widgets/settings_switch_tile.dart';
 import '../widgets/settings_arrow_tile.dart';
 import '../theme/theme_controller.dart';
+import '../theme/locale_controller.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -23,6 +24,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeController>();
+    // final locale = context.watch<LocaleController>();
 
     return Scaffold(
       body: CustomScrollView(
@@ -37,9 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 20),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
           const SliverToBoxAdapter(
             child: SettingsSectionTitle(title: "GÉNÉRAL"),
@@ -55,8 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: "Mode sombre",
                   subtitle: "Activer le thème sombre",
                   value: theme.isDark,
-                  onChanged: (v) =>
-                      context.read<ThemeController>().toggle(v),
+                  onChanged: (v) => context.read<ThemeController>().toggle(v),
                 ),
 
                 SettingsSwitchTile(
@@ -65,8 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: "Notifications de prière",
                   subtitle: "Recevoir les notifications",
                   value: prayerNotif,
-                  onChanged: (v) =>
-                      setState(() => prayerNotif = v),
+                  onChanged: (v) => setState(() => prayerNotif = v),
                 ),
 
                 SettingsSwitchTile(
@@ -75,16 +73,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: "Son de l'Adhan",
                   subtitle: "Jouer l'adhan",
                   value: adhanSound,
-                  onChanged: (v) =>
-                      setState(() => adhanSound = v),
+                  onChanged: (v) => setState(() => adhanSound = v),
                 ),
               ],
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 24),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
           const SliverToBoxAdapter(
             child: SettingsSectionTitle(title: "PRÉFÉRENCES"),
@@ -97,9 +92,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.language,
                   color: Colors.green,
                   title: "Langue",
-                  subtitle: "Français",
+                  subtitle: "Bientôt disponible",
                   onTap: () {},
                 ),
+
                 SettingsArrowTile(
                   icon: Icons.calculate,
                   color: Colors.orange,
@@ -118,9 +114,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 40),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
       ),
     );

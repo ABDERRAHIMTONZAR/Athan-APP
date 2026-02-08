@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/date_symbol_data_local.dart'; // 👈 IMPORTANT
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'theme/theme_controller.dart';
 import 'screens/acceuil.dart';
@@ -10,20 +10,18 @@ import 'services/adhan_notification_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 🌍 INITIALISER LES LOCALES (OBLIGATOIRE)
-  await initializeDateFormatting('fr');
-  await initializeDateFormatting('en');
-  await initializeDateFormatting('ar');
-  // ou simplement : await initializeDateFormatting();
+  // 📅 Date formatting (OK même sans langues UI)
+  await initializeDateFormatting();
 
-  // 🔒 ORIENTATION
+  // 🔒 Orientation
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
-     
-     await AdhanNotificationService.init();
+
+  // 🔔 Notifications Adhan
+  await AdhanNotificationService.init();
+
   runApp(
-  
     ChangeNotifierProvider(
       create: (_) => ThemeController(),
       child: const MyApp(),
@@ -42,19 +40,20 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       themeMode: theme.themeMode,
 
-     theme: ThemeData(
-  brightness: Brightness.light,
-  primarySwatch: Colors.teal,
-  scaffoldBackgroundColor: Colors.grey[100],
-  cardColor: Colors.white,
-),
+      theme: ThemeData(
+        brightness: Brightness.light,
+        primarySwatch: Colors.teal,
+        scaffoldBackgroundColor: Colors.grey[100],
+        cardColor: Colors.white,
+      ),
 
-darkTheme: ThemeData(
-  brightness: Brightness.dark,
-  primarySwatch: Colors.teal,
-  scaffoldBackgroundColor: const Color(0xFF121212),
-  cardColor: const Color(0xFF1E1E1E),
-),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+        primarySwatch: Colors.teal,
+        scaffoldBackgroundColor: const Color(0xFF121212),
+        cardColor: const Color(0xFF1E1E1E),
+      ),
+
       home: const SplashScreen(),
     );
   }

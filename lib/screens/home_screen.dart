@@ -95,68 +95,59 @@ void initState() {
     _now.dispose();  
     super.dispose();
   }
+Future<void> loadData() async {
+  try {
+    final pos = await LocationService.getCurrentLocation();
 
-  Future<void> loadData() async {
-    try {
-      final pos =
-          await LocationService.getCurrentLocation();
+    final cityName =
+        await GeocodingService.getCityFromCoordinates(
+      pos.latitude,
+      pos.longitude,
+    );
 
-      final cityName =
-          await GeocodingService.getCityFromCoordinates(
-        pos.latitude,
-        pos.longitude,
-      );
+    final response =
+        await PrayerService.getPrayerTimes(
+      pos.latitude,
+      pos.longitude,
+    );
 
-      final response =
-          await PrayerService.getPrayerTimes(
-        pos.latitude,
-        pos.longitude,
-      );
+    final allowed = [
+      "Fajr",
+      "Dhuhr",
+      "Asr",
+      "Maghrib",
+      "Isha"
+    ];
 
-      final allowed = [
-        "Fajr",
-        "Dhuhr",
-        "Asr",
-        "Maghrib",
-        "Isha"
-      ];
+    final loadedPrayers = response.timings.entries
+        .where((e) => allowed.contains(e.key))
+        .map(
+          (e) => Prayer(
+            name: e.key,
+            time: PrayerService.cleanTime(e.value),
+          ),
+        )
+        .toList();
 
-      final loadedPrayers = response.timings.entries
-          .where((e) => allowed.contains(e.key))
-          .map(
-            (e) => Prayer(
-              name: e.key,
-              time: PrayerService.cleanTime(e.value),
-            ),
-          )
-          .toList();
-          
-final now = DateTime.now();
-final testTime =
-    "${now.hour.toString().padLeft(2, '0')}:"
-    "${(now.minute + 1).toString().padLeft(2, '0')}";
+    if (!mounted) return;
 
-loadedPrayers[0] = Prayer(
-  name: loadedPrayers[0].name,
-  time: testTime,
-);
-      if (!mounted) return;
+    setState(() {
+      city = cityName;
+      hijriEn = response.hijriEn;
+      hijriAr = response.hijriAr;
+      prayers = loadedPrayers;
+      isLoading = false;
+    });
 
-      setState(() {
-        city = cityName;
-        hijriEn = response.hijriEn;
-        hijriAr = response.hijriAr;
-        prayers = loadedPrayers;
-        isLoading = false;
-      });
-
-      widget.onPrayersLoaded(loadedPrayers);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => isLoading = false);
-    }
+    widget.onPrayersLoaded(loadedPrayers);
+  } catch (e) {
+    debugPrint("LOAD DATA ERROR: $e");
+    if (!mounted) return;
+    setState(() => isLoading = false);
   }
+}
 
+  
   Prayer? getNextPrayer(DateTime now) {
     if (prayers.isEmpty) return null;
 

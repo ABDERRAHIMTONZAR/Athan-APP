@@ -5,8 +5,6 @@ class AdhanAudioService {
 
   static Future<void> play() async {
     await _player.stop();
-    await _player.play(
-      AssetSource('athan.mp3'),
-    );
+    await _player.play(AssetSource('athan.mp3'));
   }
 }

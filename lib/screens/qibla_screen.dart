@@ -17,13 +17,12 @@ class QiblaScreen extends StatefulWidget {
 }
 
 class _QiblaScreenState extends State<QiblaScreen> {
-  double? heading;
-  double? qibla;
+  double? heading; // direction téléphone
+  double? qibla;   // direction Qibla absolue
 
   StreamSubscription<CompassEvent>? _compassSub;
 
-  // 📍 Localisation
-  String city = "Votre position";
+  String city = "";
   double? lat;
   double? lng;
   double? distanceKm;
@@ -40,46 +39,42 @@ class _QiblaScreenState extends State<QiblaScreen> {
     super.dispose();
   }
 
-  // 📐 Différence minimale entre deux angles
-  double _angleDifference(double a, double b) {
-    final diff = (a - b).abs();
-    return diff > 180 ? 360 - diff : diff;
-  }
-
-  // 🔁 Initialisation GPS + Qibla + Boussole
   Future<void> _initQibla() async {
-    LocationPermission permission = await Geolocator.requestPermission();
+    LocationPermission permission =
+        await Geolocator.requestPermission();
 
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
       return;
     }
 
-    final Position pos = await Geolocator.getCurrentPosition(
+    final pos = await Geolocator.getCurrentPosition(
       desiredAccuracy: LocationAccuracy.high,
     );
 
     lat = pos.latitude;
     lng = pos.longitude;
 
-    // 🕋 Qibla (adhan_dart)
-    final coordinates = Coordinates(lat!, lng!);
-    qibla = Qibla.qibla(coordinates);
+    // Direction Qibla réelle
+    qibla = Qibla.qibla(Coordinates(lat!, lng!));
 
-    // 📍 Ville
-    city = await GeocodingService.getCityFromCoordinates(lat!, lng!);
-
-    // 📏 Distance Kaaba
+    // Distance Kaaba
     distanceKm =
         Geolocator.distanceBetween(lat!, lng!, 21.4225, 39.8262) / 1000;
 
-    // 🧭 Boussole réelle
-    _compassSub = FlutterCompass.events?.listen((event) {
-      if (!mounted || event.heading == null) return;
-      setState(() => heading = event.heading!);
-    });
-      if (!mounted) return;
-    setState(() {});
+    // Ville
+    city = await GeocodingService.getCityFromCoordinates(lat!, lng!);
+
+    // Boussole
+    
+ _compassSub = FlutterCompass.events?.listen((event) {
+  if (!mounted || event.heading == null) return;
+
+  final newHeading = event.heading!;
+  if (heading == null || (newHeading - heading!).abs() > 1) {
+    setState(() => heading = newHeading);
+  }
+});
   }
 
   @override
@@ -94,31 +89,27 @@ class _QiblaScreenState extends State<QiblaScreen> {
       );
     }
 
-    // 🔑 Rotation correcte (le monde tourne)
-    final double angle = -((qibla! - heading!) * pi / 180);
+    // 🌍 Rotation du monde
+    final double worldRotation = -heading! * pi / 180;
 
-    final double diff = _angleDifference(qibla!, heading!);
-
-    final bool isAligned = diff <= 3;
+    // 🕋 Direction Qibla relative au monde
+    final double qiblaRotation = qibla! * pi / 180;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
-          // 🔝 HEADER
           SliverToBoxAdapter(
             child: AppHeader(
               title: "Direction de la Qibla",
-              subtitle: "Suivez la boussole pour vous orienter",
-              actionIcon: Icons.refresh,
+              subtitle: "Boussole basée sur votre position réelle",
               onAction: _initQibla,
             ),
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
-          // 📍 LOCATION CARD
           SliverToBoxAdapter(
             child: locationCard(
               city: city,
@@ -131,65 +122,63 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-          // ✅ MESSAGE ALIGNÉ
-          if (isAligned)
-            SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 40),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_circle, color: Colors.green),
-                    SizedBox(width: 8),
-                    Text(
-                      "Qibla alignée avec succès",
-                      style: TextStyle(
-                        color: Colors.green,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 20)),
-
-          // 🧭 BOUSSOLE
+          // 🧭 BOUSSOLE CORRECTE
           SliverToBoxAdapter(
             child: Center(
               child: Container(
-                width: 260,
-                height: 260,
+                width: 280,
+                height: 280,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
                   shape: BoxShape.circle,
+                  color: Theme.of(context).cardColor,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
-                      blurRadius: 20,
+                      color: Colors.black.withOpacity(0.12),
+                      blurRadius: 24,
                     ),
                   ],
                 ),
-                child: Center(
-                  child: Transform.rotate(
-                    angle: angle,
-                    child: AnimatedRotation(
-                      turns: angle / (2 * pi),
-                      duration: const Duration(milliseconds: 200),
-                      child: const Icon(
-                        Icons.navigation,
-                        size: 120,
-                        color: Colors.orange,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // 🌍 MONDE + CARDINAUX (TOURNENT)
+                    Transform.rotate(
+                      angle: worldRotation,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: const [
+                          Positioned(top: 12, child: _Cardinal("N", Colors.red)),
+                          Positioned(bottom: 12, child: _Cardinal("S", Colors.grey)),
+                          Positioned(left: 12, child: _Cardinal("W", Colors.grey)),
+                          Positioned(right: 12, child: _Cardinal("E", Colors.grey)),
+                        ],
                       ),
                     ),
-                  ),
+
+                    // 🕋 KAABA (LIÉE AU MONDE)
+                    Transform.rotate(
+                      angle: qiblaRotation + worldRotation,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/kaaba.png',
+                            width: 42,
+                            height: 42,
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            width: 4,
+                            height: 90,
+                            decoration: BoxDecoration(
+                              color: Colors.orange,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -197,7 +186,6 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-          // 📐 INFO DIRECTION
           SliverToBoxAdapter(
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -208,42 +196,23 @@ class _QiblaScreenState extends State<QiblaScreen> {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
+                  const Icon(Icons.explore, color: Colors.orange),
+                  const SizedBox(width: 12),
+                  Text(
+                    "${qibla!.toStringAsFixed(0)}° depuis le Nord",
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                       color: Colors.orange,
-                      shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.navigation, color: Colors.white),
-                  ),
-                  const SizedBox(width: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Direction Qibla",
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        "${qibla!.toStringAsFixed(0)}° depuis le Nord",
-                        style: const TextStyle(
-                          color: Colors.orange,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),
             ),
           ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 20)),
-
-          // 💡 ASTUCE
-          SliverToBoxAdapter(
+          const SliverToBoxAdapter(child: SizedBox(height: 40)),
+             SliverToBoxAdapter(
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
               padding: const EdgeInsets.all(14),
@@ -259,9 +228,28 @@ class _QiblaScreenState extends State<QiblaScreen> {
               ),
             ),
           ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 40)),
+            const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
+      ),
+    );
+  }
+}
+
+// 🔤 Widget cardinal
+class _Cardinal extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _Cardinal(this.label, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.bold,
+        color: color,
       ),
     );
   }
